@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s); const money=n=>'Rs '+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 let token=sessionStorage.getItem('commerceToken')||'';
 async function api(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(token)headers.Authorization='Bearer '+token;const r=await fetch(path,{...options,headers});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Request failed');return j.data??j}
-function showApp(){ $('#login').classList.add('hidden');$('#app').classList.remove('hidden');$('#logout').classList.remove('hidden');loadSales();loadCategories();loadCatalog();loadSetup();loadOperationalOrders()}
+function showApp(){ $('#login').classList.add('hidden');$('#app').classList.remove('hidden');$('#logout').classList.remove('hidden');loadSales();loadCategories();loadCatalog();loadSetup();loadOperationalOrders();loadBaskets()}
 $('#loginForm').onsubmit=async e=>{e.preventDefault();$('#loginMsg').textContent='';try{const data=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify({phoneNumber:$('#phone').value,password:$('#password').value})});token=data.token;sessionStorage.setItem('commerceToken',token);showApp()}catch(err){$('#loginMsg').textContent=err.message}}
 $('#logout').onclick=()=>{sessionStorage.removeItem('commerceToken');location.reload()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.className='tab ghost');b.className='tab active';$('#salesView').classList.toggle('hidden',b.dataset.view!=='sales');$('#catalogView').classList.toggle('hidden',b.dataset.view!=='catalog');$('#setupView').classList.toggle('hidden',b.dataset.view!=='setup')})
@@ -83,3 +83,42 @@ $('#closeOrderDetails').onclick=()=>$('#orderDetails').close();
 setInterval(()=>{if(token&&!document.hidden)loadOperationalOrders()},15000);
 
 if(token)showApp();
+
+async function loadBaskets() {
+  const queue = $('#basketQueue');
+  try {
+    const rows = await api('/api/v1/commerce/admin/support-tickets?baskets=open&limit=100');
+    queue.replaceChildren();
+    if (!rows.length) queue.textContent = 'No open basket requests.';
+    for (const ticket of rows) {
+      const card = document.createElement('details');
+      const title = document.createElement('summary');
+      title.textContent = ticket.subject + ' · +' + ticket.retailer.phoneNumber + ' · ' + new Date(ticket.createdAt).toLocaleString();
+      const body = document.createElement('pre');
+      body.style.whiteSpace = 'pre-wrap';
+      body.textContent = ticket.description;
+      const copy = document.createElement('button');
+      copy.textContent = 'Copy for Lite';
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(ticket.description); copy.textContent = 'Copied'; }
+        catch { copy.textContent = 'Select the message above to copy manually'; }
+      };
+      const resolve = document.createElement('button');
+      resolve.textContent = 'Record Lite order or decline';
+      resolve.onclick = async () => {
+        const note = prompt('Enter the Lite order number or the reason for declining');
+        if (!note?.trim()) return;
+        resolve.disabled = true;
+        try {
+          await api('/api/v1/commerce/admin/support-tickets/' + encodeURIComponent(ticket.id), {
+            method: 'PUT', body: JSON.stringify({status:'RESOLVED', resolution:note.trim()})
+          });
+          await loadBaskets();
+        } catch (error) { resolve.disabled = false; alert(error.message); }
+      };
+      card.append(title, body, copy, resolve);
+      queue.append(card);
+    }
+  } catch { queue.textContent = 'Unable to load requests. Refresh before processing orders.'; }
+}
+$('#refreshBaskets').onclick = loadBaskets;
