@@ -1,3 +1,4 @@
+const { parseRequest, receiveRequest } = require('../services/pasalhoRequest');
 const prisma = require('../config/database');
 const commerceService = require('../services/commerce.service');
 const shoppingService = require('../services/shopping.service');
@@ -24,7 +25,7 @@ class CommerceWhatsAppController {
     const lowerText = text.toLowerCase();
     const actionId = event.actionId || null;
 
-    if (!/^9779[78]\d{8}$/.test(phone)) return;
+    if (!/^9779[6-9]\d{8}$/.test(phone)) return;
     if (event.nativeOrder && event.nativeOrder.catalogId !== process.env.META_CATALOG_ID) throw new Error('Invalid catalog');
 
     await prisma.whatsAppMessage.create({
@@ -73,6 +74,13 @@ class CommerceWhatsAppController {
         { immediate: true }
       );
       return this.beginCheckout(retailer, phone);
+    }
+
+    const request = parseRequest(text);
+    if (request) {
+      const response = await receiveRequest(prisma, retailer.id, request);
+      await conversationService.clearState(retailer.id);
+      return whatsappService.sendMessage(phone, response, { immediate: true });
     }
 
     const state = await conversationService.getState(retailer.id);

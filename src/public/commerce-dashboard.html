@@ -34,6 +34,9 @@ dialog{background:#0d1d15;color:#eefaf2;max-width:560px;border:1px solid #31513e
 <div class="tabs"><button class="tab active" data-view="sales">Sales</button><button class="tab ghost" data-view="catalog">Catalog</button><button class="tab ghost" data-view="setup">Commerce setup</button></div>
 
 <div id="salesView">
+<section class="card"><div class="toolbar"><h2>WhatsApp requests for Lite</h2><button id="refreshBaskets" type="button">Refresh requests</button></div>
+<p>Check the phone, delivery details and SKU against Lite. Paste the original message into Orders. Record the Lite order number here once only. These requests do not reserve stock.</p>
+<div id="basketQueue" aria-live="polite"></div></section>
 <div class="toolbar"><div><h1>Sales dashboard</h1><div class="muted">Only delivered orders count as sales.</div></div>
 <select id="range" style="width:auto"><option value="today">Today</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="all">All time</option></select></div>
 <div class="grid kpis">

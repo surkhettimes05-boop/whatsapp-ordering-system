@@ -618,10 +618,14 @@ class CommerceService {
     const where = {};
     if (filters.status) where.status = filters.status;
     if (filters.retailerId) where.retailerId = filters.retailerId;
+    if (filters.baskets === 'open') {
+      where.ticketNumber = { startsWith: 'REQUEST-' };
+      where.status = { in: ['OPEN', 'IN_PROGRESS'] };
+    }
     return prisma.commerceSupportTicket.findMany({
       where,
-      include: { retailer: true, order: true },
-      orderBy: { createdAt: 'desc' },
+      include: { retailer: { select: { phoneNumber: true, ownerName: true, pasalName: true } }, order: true },
+      orderBy: { createdAt: filters.baskets === 'open' ? 'asc' : 'desc' },
       take: Math.min(100, Math.max(1, Number(filters.limit || 50)))
     });
   }
@@ -635,7 +639,7 @@ class CommerceService {
     return prisma.commerceSupportTicket.update({
       where: { id },
       data: update,
-      include: { retailer: true, order: true }
+      include: { retailer: { select: { phoneNumber: true, ownerName: true, pasalName: true } }, order: true }
     });
   }
 
